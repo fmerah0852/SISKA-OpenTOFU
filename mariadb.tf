@@ -1,76 +1,70 @@
-spec {
-  container {
-    name  = "mariadb"
-    image = "mariadb:latest" # Gunakan tag image yang spesifik
-
-    port {
-      container_port = 3306
-    }
-
-    env {
-      name = "MARIADB_ROOT_PASSWORD"
-      value_from {
-        secret_key_ref {
-          name = "mariadb-secret"
-          key  = "mariadb-password"
-        }
-      }
-    }
-
-    env {
-      name  = "MARIADB_DATABASE"
-      value = "lukas"
-    }
-
-    volume_mount {
-      name       = "mariadb-storage"
-      mount_path = "/var/lib/mysql"
+# Deployment MariaDB
+resource "kubernetes_deployment" "mariadb" {
+  metadata {
+    name = "mariadb"
+    labels = {
+      app = "mariadb"
     }
   }
 
-  volume {
-    name = "mariadb-storage"
-    persistent_volume_claim {
+  spec {
+    replicas = 1
 
-spec {
-  container {
-    name  = "mariadb"
-    image = "mariadb:latest" # Gunakan tag image yang spesifik
-
-    port {
-      container_port = 3306
-    }
-
-    env {
-      name = "MARIADB_ROOT_PASSWORD"
-      value_from {
-        secret_key_ref {
-          name = "mariadb-secret"
-          key  = "mariadb-password"
-        }
+    selector {
+      match_labels = {
+        app = "mariadb"
       }
     }
 
-    env {
-      name  = "MARIADB_DATABASE"
-      value = "lukas"
-    }
+    template {
+      metadata {
+        labels = {
+          app = "mariadb"
+        }
+      }
 
-    volume_mount {
-      name       = "mariadb-storage"
-      mount_path = "/var/lib/mysql"
-    }
-  }
+      spec {
+        container {
+          name  = "mariadb"
+          image = "mariadb:latest" # Gunakan tag image yang spesifik
 
-  volume {
-    name = "mariadb-storage"
-    persistent_volume_claim {
-      claim_name = "mariadb-pvc"
+          port {
+            container_port = 3306
+          }
+
+          env {
+            name = "MARIADB_ROOT_PASSWORD"
+            value_from {
+              secret_key_ref {
+                name = "mariadb-secret"
+                key  = "mariadb-password"
+              }
+            }
+          }
+
+          env {
+            name  = "MARIADB_DATABASE"
+            value = "lukas"
+          }
+
+          volume_mount {
+            name       = "mariadb-storage"
+            mount_path = "/var/lib/mysql"
+          }
+        }
+
+        volume {
+          name = "mariadb-storage"
+          persistent_volume_claim {
+            claim_name = "mariadb-pvc"
+          }
+        }
+      }
     }
   }
 }
 
-# Service (MariaDB)
+# Service MariaDB
 resource "kubernetes_service" "mariadb" {
   metadata {
     name = "mariadb-service"
@@ -84,7 +78,7 @@ resource "kubernetes_service" "mariadb" {
     port {
       port        = 3306
       target_port = 3306
-      node_port   = 30036 # Tentukan NodePort untuk akses eksternal
+      node_port   = 30036 # NodePort untuk akses eksternal
     }
 
     type = "NodePort"
