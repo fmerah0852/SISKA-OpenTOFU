@@ -1,7 +1,7 @@
-# Deployment MariaDB
 resource "kubernetes_deployment" "mariadb" {
   metadata {
     name = "mariadb"
+
     labels = {
       app = "mariadb"
     }
@@ -26,25 +26,43 @@ resource "kubernetes_deployment" "mariadb" {
       spec {
         container {
           name  = "mariadb"
-          image = "mariadb:latest" # Gunakan tag image yang spesifik
+          image = "mariadb:latest"   # boleh ganti tag yang lebih spesifik
 
           port {
             container_port = 3306
           }
 
+          # user aplikasi
+          env {
+            name = "MARIADB_USER"
+            value_from {
+              secret_key_ref {
+                name = "mariadb-secret"
+                key  = "username"
+              }
+            }
+          }
+
+          # password user
+          env {
+            name = "MARIADB_PASSWORD"
+            value_from {
+              secret_key_ref {
+                name = "mariadb-secret"
+                key  = "password"
+              }
+            }
+          }
+
+          # root password
           env {
             name = "MARIADB_ROOT_PASSWORD"
             value_from {
               secret_key_ref {
                 name = "mariadb-secret"
-                key  = "mariadb-password"
+                key  = "password"
               }
             }
-          }
-
-          env {
-            name  = "MARIADB_DATABASE"
-            value = "lukas"
           }
 
           volume_mount {
@@ -55,6 +73,7 @@ resource "kubernetes_deployment" "mariadb" {
 
         volume {
           name = "mariadb-storage"
+
           persistent_volume_claim {
             claim_name = "mariadb-pvc"
           }
@@ -64,8 +83,8 @@ resource "kubernetes_deployment" "mariadb" {
   }
 }
 
-# Service MariaDB
-resource "kubernetes_service" "mariadb" {
+# Service untuk meng-expose MariaDB
+resource "kubernetes_service" "mariadb_service" {
   metadata {
     name = "mariadb-service"
   }
@@ -76,11 +95,10 @@ resource "kubernetes_service" "mariadb" {
     }
 
     port {
-      port        = 3306
-      target_port = 3306
-      node_port   = 30036 # NodePort untuk akses eksternal
+      port        = 3306   # port di service
+      target_port = 3306   # port di container
     }
 
-    type = "NodePort"
+    type = "NodePort"      # biar enak diakses via minikube service
   }
 }
